@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-ibm-plex-sans);
+  --font-mono: var(--font-ibm-plex-mono);
+}
+
+html,
+body {
+  background-color: #0b0c0e;
+  color: #e6e8ec;
+  max-width: 100%;
+  overflow-x: hidden;
+}
