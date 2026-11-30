@@ -1,0 +1,63 @@
+# QRoute: full product description
+
+> QRoute is an open-source, cross-modality quantum circuit compiler, lookahead qubit router and noise-aware simulator. It compiles one OpenQASM 2.0 circuit onto superconducting, trapped-ion and neutral-atom hardware models and compares the results. It is designed and built by Aaryan Sharma (https://www.saaryan.com/). Live workbench: https://qroute.saaryan.com/ Source: https://github.com/sharmaaaryan4012/qroute
+
+## What QRoute is
+
+Quantum algorithms are written as if every qubit can interact with every other qubit, but real processors cannot. Superconducting chips are fast but sparsely connected and decohere quickly. Trapped-ion chains connect every qubit to every other but run slow two-qubit gates. Neutral-atom arrays sit in between. Standard compilers hide how these constraints play out. QRoute makes every compiler stage explicit so you can see where SWAPs are inserted, how gates expand into each machine's native set, and how runtime and decoherence affect the chance the circuit succeeds.
+
+Category: quantum compiler, qubit routing, quantum hardware comparison, quantum noise simulation, OpenQASM tooling, electronic design automation (EDA) for quantum.
+
+## Hardware models
+
+- Superconducting, sc_16: 16 qubits on a 4x4 sparse brickwork lattice; native CX with RZ, SX and X; virtual Z gates take zero time
+- Trapped-ion, ion_16: 16 qubits with all-to-all connectivity; native RZZ with RX, RY and RZ
+- Neutral-atom, na_16: 16 qubits in a 4x4 Rydberg blockade array; native CZ with RX, RY and RZ
+
+## Compiler pipeline
+
+1. Ingestion: OpenQASM 2.0 is parsed into a custom circuit IR and a NetworkX dependency DAG.
+2. Unrolling: multi-qubit gates such as CCX and CSWAP are expanded into one- and two-qubit gates.
+3. Routing: greedy shortest-path routing, or bidirectional SABRE lookahead routing (forward, backward, forward passes with decay and a stagnation escape that guarantees termination). On the all-to-all trapped-ion model no SWAPs are needed.
+4. Decomposition: two-qubit gates are translated to the native gate; chains of one-qubit gates are fused and resynthesized exactly with NumPy SU(2) ZYZ Euler decomposition.
+5. Optimization: peephole passes fuse one-qubit gates, cancel inverse two-qubit pairs and push commuting rotations.
+6. Noise and runtime: an as-soon-as-possible parallel DAG schedule gives the critical-path runtime, per-qubit idle windows, T1/T2 decoherence, gate error and readout error, combined into an estimated success probability (ESP).
+
+## Workbench
+
+- Preset circuits: 5-qubit QFT, 10-qubit GHZ, 6-qubit QAOA, 4-qubit Grover
+- Inline OpenQASM 2.0 editor
+- Greedy versus lookahead routing toggle
+- Three coupling maps side by side with SWAP congestion heatmaps and link tooltips
+- Native OpenQASM output for each hardware model
+- Metrics table: depth, one- and two-qubit gate counts, SWAP count, runtime in microseconds and ESP
+
+## Results
+
+SWAP reduction from lookahead versus greedy routing on sc_16:
+- qft_5: 15 to 6 SWAPs
+- ghz_10: 11 to 4 SWAPs
+- qaoa_6: 17 to 7 SWAPs
+- grover_4: 49 to 11 SWAPs
+
+Cross-modality trade-off on qft_5:
+- Superconducting: 10.34 microseconds, 51.8% ESP, 6 SWAPs
+- Neutral-atom: 36.0 microseconds, 80.3% ESP, 1 SWAP
+- Trapped-ion: 3,390 microseconds, 89.0% ESP, 0 SWAPs
+
+Correctness: 49 of 49 pytest checks pass, verifying logical unitary equivalence with qiskit.quantum_info.Operator (accounting for qubit permutations and ancilla SWAPs), plus a check that the compiler code never imports or calls the Qiskit transpiler.
+
+## How it is built
+
+- Backend: Python 3.11, FastAPI, Pydantic, NetworkX, NumPy; Qiskit only for OpenQASM I/O, benchmark circuits and test verification; hosted on Render
+- Frontend: Next.js 16, React 19, TypeScript, Tailwind CSS 4, custom SVG coupling-map heatmaps; hosted on Vercel
+- API endpoints: /compare, /compile, /hardware, /benchmarks
+
+## Links
+
+- Live workbench: https://qroute.saaryan.com/
+- Source code: https://github.com/sharmaaaryan4012/qroute
+- Short summary for LLMs: https://qroute.saaryan.com/llms.txt
+- Maker's portfolio: https://www.saaryan.com/
+- GitHub: https://github.com/sharmaaaryan4012
+- LinkedIn: https://www.linkedin.com/in/sharmaaaryan
