@@ -56,7 +56,7 @@ export const metadata: Metadata = {
     siteName: "QRoute by Aaryan Sharma",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "QRoute by Aaryan Sharma | Cross-Modality Quantum Circuit Compiler",
     description:
       "Compile, route, decompose, and simulate OpenQASM 2.0 circuits across Superconducting, Trapped-Ion, and Neutral-Atom quantum hardware.",
