@@ -12,6 +12,13 @@ interface MetricsTableProps {
 
 const COLUMN_ORDER = ["sc_16", "ion_16", "na_16"];
 
+/** Column headings for the stacked phone layout, where three full names do not fit. */
+const COMPACT_LABELS: Record<string, string> = {
+  sc_16: "Supercond.",
+  ion_16: "Trap. Ion",
+  na_16: "Neut. Atom",
+};
+
 const SHORT_LABELS: Record<string, string> = {
   sc_16: "Superconducting",
   ion_16: "Trapped-Ion",
@@ -63,7 +70,7 @@ export function MetricsTable({
     if (diff >= 0) return null;
     const pct = Math.round((Math.abs(diff) / greedy.swap_count) * 100);
     if (pct <= 0) return null;
-    return `(-${pct}% vs Greedy)`;
+    return `-${pct}% vs Greedy`;
   };
 
   const rows = [
@@ -97,7 +104,7 @@ export function MetricsTable({
           <span className="whitespace-nowrap">
             {entry.swap_count}
             {delta && (
-              <span className="ml-2 text-[#7d8590] font-normal">{delta}</span>
+              <span className="ml-2 text-[#7d8590] font-normal">({delta})</span>
             )}
           </span>
         );
@@ -127,11 +134,25 @@ export function MetricsTable({
     },
   ];
 
+  const renderCompactCell = (rowLabel: string, entry: CompareEntry) => {
+    if (rowLabel !== "SWAPs Inserted") {
+      return rows.find((r) => r.label === rowLabel)!.renderCell(entry);
+    }
+    const delta = getSwapDeltaText(entry);
+    return (
+      <span className="flex flex-col">
+        <span>{entry.swap_count}</span>
+        {delta && <span className="text-[10px] text-[#7d8590]">{delta}</span>}
+      </span>
+    );
+  };
+
   return (
     <section className="bg-[#111317] min-w-0">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#23262c] px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-[#23262c] px-3 sm:px-4 py-2.5">
         <h2 className="text-[11px] font-semibold uppercase tracking-wider font-mono text-[#7d8590]">
-          CROSS-MODALITY COMPILATION METRICS
+          <span className="sm:hidden">COMPILATION METRICS</span>
+          <span className="hidden sm:inline">CROSS-MODALITY COMPILATION METRICS</span>
         </h2>
         {winnerId && (
           <span className="font-mono text-[11px] uppercase tracking-wider tabular-nums text-[#7d8590]">
@@ -143,8 +164,49 @@ export function MetricsTable({
         )}
       </div>
 
-      <div className="w-full overflow-x-auto">
-        <table className="w-full min-w-[640px] text-left border-collapse">
+      {/* Phone layout: one block per metric, three hardware columns, no sideways scroll */}
+      <div className="sm:hidden">
+        <div className="grid grid-cols-3 min-[360px]:grid-cols-[6.25rem_repeat(3,minmax(0,1fr))] gap-x-2 border-b border-[#23262c] bg-[#0b0c0e] px-3 py-2 font-mono text-[10px] uppercase tracking-wider text-[#e6e8ec]">
+          <span className="hidden min-[360px]:block text-[#7d8590]">METRIC</span>
+          {COLUMN_ORDER.map((id) => (
+            <span key={id} className={`truncate ${id === winnerId ? "text-[#22c55e]" : ""}`}>
+              {COMPACT_LABELS[id]}
+            </span>
+          ))}
+        </div>
+        <dl className="divide-y divide-[#23262c]">
+          {rows.map((row) => (
+            <div
+              key={row.label}
+              className="grid grid-cols-3 min-[360px]:grid-cols-[6.25rem_repeat(3,minmax(0,1fr))] items-start gap-x-2 gap-y-1 px-3 py-2.5"
+            >
+              <dt className="col-span-3 min-[360px]:col-span-1 min-w-0">
+                <span className="block text-xs text-[#7d8590] leading-snug">{row.label}</span>
+                <span className="block font-mono text-[10px] tabular-nums text-[#525866]">
+                  Original {row.original}
+                </span>
+              </dt>
+              {COLUMN_ORDER.map((id) => {
+                const entry = byId[id];
+                return (
+                  <dd key={id} className="min-w-0 font-mono text-xs tabular-nums text-[#e6e8ec]">
+                    {showSkeleton ? (
+                      <div className="mt-0.5 h-3.5 w-12 bg-[#1a1d24] animate-pulse" />
+                    ) : entry ? (
+                      renderCompactCell(row.label, entry)
+                    ) : (
+                      "--"
+                    )}
+                  </dd>
+                );
+              })}
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <div className="hidden sm:block w-full overflow-x-auto">
+        <table className="w-full min-w-[600px] text-left border-collapse">
           <thead>
             <tr className="border-b border-[#23262c] bg-[#0b0c0e] text-[11px] font-mono uppercase tracking-wider text-[#7d8590]">
               <th className="py-2.5 px-4 font-medium">METRIC</th>
