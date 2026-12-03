@@ -78,5 +78,20 @@ export function useBackendWarmup(): BackendWarmup {
     setRunId((id) => id + 1);
   }, []);
 
+  // Phones pause timers while the screen is locked or the tab is hidden, so a
+  // warm-up can run out of budget in the background. Start over on return.
+  useEffect(() => {
+    if (status !== "failed") return;
+    const onVisible = () => {
+      if (document.visibilityState === "visible") retry();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", retry);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", retry);
+    };
+  }, [status, retry]);
+
   return { status, elapsedMs, attempts, lastError, retry };
 }

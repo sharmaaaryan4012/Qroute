@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
 
@@ -38,6 +38,13 @@ const softwareSchema = {
       "https://www.linkedin.com/in/sharmaaaryan",
     ],
   },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#0b0c0e",
+  colorScheme: "dark",
 };
 
 export const metadata: Metadata = {

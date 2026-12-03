@@ -12,3 +12,17 @@ body {
   max-width: 100%;
   overflow-x: hidden;
 }
+
+html {
+  /* Stop iOS from inflating text when the phone rotates to landscape. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+button,
+a,
+[role="button"] {
+  /* No double-tap zoom on controls and no grey flash on tap. */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}

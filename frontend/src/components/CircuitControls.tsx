@@ -9,6 +9,7 @@ interface CircuitControlsProps {
   strategy: RoutingStrategy;
   qasm: string;
   isCompiling: boolean;
+  isWaking: boolean;
   compileDurationMs: number | null;
   error: string | null;
   onResetDefault: () => void;
@@ -16,6 +17,8 @@ interface CircuitControlsProps {
   onChangeStrategy: (strategy: RoutingStrategy) => void;
   onChangeQasm: (qasm: string) => void;
   onCompileQasm: () => void;
+  /** Present only when the last error was a connection problem worth retrying. */
+  onRetry?: () => void;
 }
 
 const PRESET_ORDER = ["qft_5", "ghz_10", "qaoa_6", "grover_4"];
@@ -33,6 +36,7 @@ export function CircuitControls({
   strategy,
   qasm,
   isCompiling,
+  isWaking,
   compileDurationMs,
   error,
   onResetDefault,
@@ -40,9 +44,9 @@ export function CircuitControls({
   onChangeStrategy,
   onChangeQasm,
   onCompileQasm,
+  onRetry,
 }: CircuitControlsProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const primaryPresets = PRESET_ORDER.map((id) => {
     const match = benchmarks.find((b) => b.id === id);
@@ -53,10 +57,9 @@ export function CircuitControls({
     };
   });
 
-  const activeLabel =
-    primaryPresets.find((p) => p.id === activePresetId)?.label ?? "Custom QASM";
-
-  const statusText = isCompiling
+  const statusText = isWaking
+    ? "WAKING SERVER..."
+    : isCompiling
     ? "COMPILING..."
     : compileDurationMs !== null && !error
       ? `COMPILED ${compileDurationMs.toFixed(1)} MS`
@@ -71,7 +74,7 @@ export function CircuitControls({
           type="button"
           onClick={onResetDefault}
           title="Reset to default 5q QFT benchmark"
-          className="flex items-center gap-2.5 text-left cursor-pointer group min-w-0 whitespace-nowrap"
+          className="flex self-stretch items-center gap-2.5 text-left cursor-pointer group min-w-0 whitespace-nowrap"
         >
           <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[2px] border border-[#23262c] bg-[#0b0c0e] font-mono text-xs font-semibold text-[#e6e8ec] group-hover:border-[#343944] group-hover:bg-[#181b20]">
             Q
@@ -95,36 +98,35 @@ export function CircuitControls({
             href="https://www.saaryan.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-mono text-xs text-[#7d8590] hover:text-[#e6e8ec] transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1 pointer-coarse:min-h-11 font-mono text-xs text-[#7d8590] hover:text-[#e6e8ec] transition-colors whitespace-nowrap"
           >
             <span aria-hidden="true">&larr;</span>
             <span>saaryan.com</span>
           </a>
         </div>
 
-        {/* Right (Mobile < md): Compact status + Drawer Toggle */}
-        <div className="flex md:hidden items-center gap-2.5 shrink-0">
-          <span className="font-mono text-[10px] uppercase tracking-wider tabular-nums text-[#7d8590] whitespace-nowrap">
-            {isCompiling
-              ? "RUN"
-              : compileDurationMs !== null && !error
-                ? `${compileDurationMs.toFixed(0)}MS`
-                : ""}
-          </span>
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-expanded={mobileMenuOpen}
-            aria-label="Toggle compiler controls"
-            className="rounded-[2px] border border-[#23262c] bg-[#0b0c0e] px-2.5 py-1 font-mono text-xs text-[#e6e8ec] hover:bg-[#181b20] cursor-pointer whitespace-nowrap"
+        {/* Right (Mobile < md): Compact status + portfolio link */}
+        <div className="flex md:hidden items-center gap-3 shrink-0">
+          <span
+            aria-live="polite"
+            className="font-mono text-[10px] uppercase tracking-wider tabular-nums text-[#7d8590] whitespace-nowrap"
           >
-            <span className="truncate max-w-24 inline-block align-middle">
-              {activeLabel}
-            </span>
-            <span className="ml-1.5 text-[#7d8590]">
-              {mobileMenuOpen ? "[X]" : "[=]"}
-            </span>
-          </button>
+            {isWaking
+              ? "WAKING..."
+              : isCompiling
+                ? "COMPILING..."
+                : compileDurationMs !== null && !error
+                  ? `${compileDurationMs.toFixed(0)} MS`
+                  : ""}
+          </span>
+          <a
+            href="https://www.saaryan.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center font-mono text-[11px] text-[#7d8590] hover:text-[#e6e8ec] whitespace-nowrap"
+          >
+            saaryan.com
+          </a>
         </div>
       </div>
 
@@ -167,7 +169,7 @@ export function CircuitControls({
             <span className="font-mono text-[11px] uppercase tracking-wider text-[#7d8590] whitespace-nowrap">
               ROUTER
             </span>
-            <div className="inline-flex h-7 border border-[#23262c] bg-[#0b0c0e] rounded-[2px]">
+            <div className="inline-flex h-7 pointer-coarse:h-10 border border-[#23262c] bg-[#0b0c0e] rounded-[2px]">
               <button
                 type="button"
                 disabled={isCompiling}
@@ -199,7 +201,7 @@ export function CircuitControls({
             type="button"
             onClick={() => setDrawerOpen((prev) => !prev)}
             aria-expanded={drawerOpen}
-            className={`h-7 rounded-[2px] border px-3 font-mono text-xs whitespace-nowrap transition-colors cursor-pointer ${
+            className={`h-7 pointer-coarse:h-10 rounded-[2px] border px-3 font-mono text-xs whitespace-nowrap transition-colors cursor-pointer ${
               drawerOpen
                 ? "border-[#343944] bg-[#181b20] text-[#e6e8ec]"
                 : "border-[#23262c] bg-[#0b0c0e] text-[#e6e8ec] hover:bg-[#181b20] hover:border-[#343944]"
@@ -210,51 +212,50 @@ export function CircuitControls({
         </div>
       </div>
 
-      {/* Mobile Controls Drawer (< md) */}
-      {mobileMenuOpen && (
-        <div className="md:hidden border-t border-[#23262c] px-4 py-3 space-y-3 bg-[#0e1014]">
-          <div>
-            <span className="block text-[11px] font-mono uppercase tracking-wider text-[#7d8590] mb-1.5">
-              CIRCUIT
-            </span>
-            <div className="grid grid-cols-2 border border-[#23262c] divide-x divide-y divide-[#23262c]">
-              {primaryPresets.map((preset) => {
-                const isActive = activePresetId === preset.id;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    disabled={isCompiling}
-                    onClick={() => {
-                      onSelectPreset(preset.id);
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`px-3 py-2 font-mono text-xs tabular-nums whitespace-nowrap transition-colors cursor-pointer disabled:opacity-50 ${
-                      isActive
-                        ? "bg-[#181b20] text-[#e6e8ec] border-b border-b-[#e6e8ec]"
-                        : "bg-[#111317] text-[#7d8590] hover:text-[#e6e8ec]"
-                    }`}
-                  >
-                    {preset.label}
-                  </button>
-                );
-              })}
-            </div>
+      {/* Mobile Controls (< md): always visible so every tap is one tap away */}
+      <div className="md:hidden bg-[#0e1014]">
+        <nav aria-label="Benchmark circuits" className="border-b border-[#23262c]">
+          <span className="block px-3 pt-2 font-mono text-[10px] uppercase tracking-wider text-[#7d8590]">
+            CIRCUIT
+          </span>
+          <div className="grid grid-cols-4">
+            {primaryPresets.map((preset) => {
+              const isActive = activePresetId === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  disabled={isCompiling}
+                  aria-pressed={isActive}
+                  onClick={() => onSelectPreset(preset.id)}
+                  className={`min-h-11 px-1 font-mono text-[11px] min-[380px]:text-xs tabular-nums whitespace-nowrap border-b-2 transition-colors cursor-pointer disabled:cursor-default ${
+                    isActive
+                      ? "border-[#e6e8ec] text-[#e6e8ec] bg-[#181b20]"
+                      : "border-transparent text-[#7d8590] disabled:opacity-50"
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
           </div>
+        </nav>
 
-          <div>
-            <span className="block text-[11px] font-mono uppercase tracking-wider text-[#7d8590] mb-1.5">
+        <div className="flex items-end gap-2 px-3 pt-2 pb-2.5">
+          <div className="flex-1 min-w-0">
+            <span className="block mb-1 font-mono text-[10px] uppercase tracking-wider text-[#7d8590]">
               ROUTER
             </span>
-            <div className="grid grid-cols-2 border border-[#23262c] divide-x divide-[#23262c]">
+            <div className="grid grid-cols-2 border border-[#23262c] rounded-[2px]">
               <button
                 type="button"
                 disabled={isCompiling}
+                aria-pressed={strategy === "greedy"}
                 onClick={() => onChangeStrategy("greedy")}
-                className={`px-2.5 py-1.5 font-mono text-xs whitespace-nowrap cursor-pointer ${
+                className={`min-h-11 px-2 font-mono text-xs whitespace-nowrap border-b-2 cursor-pointer disabled:cursor-default ${
                   strategy === "greedy"
-                    ? "bg-[#181b20] text-[#e6e8ec] border-b border-b-[#e6e8ec]"
-                    : "bg-[#111317] text-[#7d8590]"
+                    ? "bg-[#181b20] text-[#e6e8ec] border-b-[#e6e8ec]"
+                    : "bg-[#111317] text-[#7d8590] border-b-transparent disabled:opacity-50"
                 }`}
               >
                 Greedy
@@ -262,50 +263,46 @@ export function CircuitControls({
               <button
                 type="button"
                 disabled={isCompiling}
+                aria-pressed={strategy === "lookahead"}
                 onClick={() => onChangeStrategy("lookahead")}
-                className={`px-2.5 py-1.5 font-mono text-xs whitespace-nowrap cursor-pointer ${
+                className={`min-h-11 px-2 font-mono text-xs whitespace-nowrap border-l border-l-[#23262c] border-b-2 cursor-pointer disabled:cursor-default ${
                   strategy === "lookahead"
-                    ? "bg-[#181b20] text-[#e6e8ec] border-b border-b-[#e6e8ec]"
-                    : "bg-[#111317] text-[#7d8590]"
+                    ? "bg-[#181b20] text-[#e6e8ec] border-b-[#e6e8ec]"
+                    : "bg-[#111317] text-[#7d8590] border-b-transparent disabled:opacity-50"
                 }`}
               >
                 Lookahead
               </button>
             </div>
           </div>
-
           <button
             type="button"
             onClick={() => setDrawerOpen((prev) => !prev)}
-            className="w-full rounded-[2px] border border-[#23262c] bg-[#111317] px-3 py-1.5 font-mono text-xs text-[#e6e8ec] hover:bg-[#181b20] cursor-pointer"
+            aria-expanded={drawerOpen}
+            className={`min-h-11 shrink-0 rounded-[2px] border px-3 font-mono text-xs whitespace-nowrap cursor-pointer ${
+              drawerOpen
+                ? "border-[#343944] bg-[#181b20] text-[#e6e8ec]"
+                : "border-[#23262c] bg-[#111317] text-[#e6e8ec]"
+            }`}
           >
-            Edit OpenQASM {drawerOpen ? "[-]" : "[+]"}
+            QASM {drawerOpen ? "[-]" : "[+]"}
           </button>
-
-          <a
-            href="https://www.saaryan.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="block text-center font-mono text-[11px] text-[#7d8590] hover:text-[#e6e8ec] pt-1 whitespace-nowrap"
-          >
-            &larr; saaryan.com
-          </a>
         </div>
-      )}
+      </div>
 
       {/* Collapsible OpenQASM Drawer */}
       {drawerOpen && (
         <div className="border-t border-[#23262c] px-4 py-3 bg-[#0b0c0e]">
           <div className="flex flex-col gap-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-[#7d8590]">
+              <span className="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-[#7d8590]">
                 OPENQASM 2.0 SOURCE / MAX 16 QUBITS
               </span>
               <button
                 type="button"
                 disabled={isCompiling}
                 onClick={onCompileQasm}
-                className="rounded-[2px] border border-[#343944] bg-[#111317] px-3.5 py-1 font-mono text-xs font-medium text-[#e6e8ec] hover:bg-[#181b20] transition-colors cursor-pointer disabled:opacity-50"
+                className="min-h-11 md:min-h-0 pointer-coarse:min-h-10 rounded-[2px] border border-[#343944] bg-[#111317] px-4 md:py-1 font-mono text-xs font-medium text-[#e6e8ec] hover:bg-[#181b20] transition-colors cursor-pointer disabled:opacity-50"
               >
                 {isCompiling ? "Compiling..." : "Compile"}
               </button>
@@ -314,11 +311,25 @@ export function CircuitControls({
               value={qasm}
               onChange={(e) => onChangeQasm(e.target.value)}
               spellCheck={false}
-              rows={7}
+              rows={8}
+              autoCapitalize="off"
+              autoCorrect="off"
+              autoComplete="off"
               placeholder={'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[4];\nh q[0];\ncx q[0],q[1];'}
-              className="w-full rounded-[2px] border border-[#23262c] bg-[#111317] p-3 font-mono text-xs leading-relaxed text-[#e6e8ec] placeholder:text-[#525866] focus:border-[#7d8590] focus:outline-none resize-y"
+              className="w-full rounded-[2px] border border-[#23262c] bg-[#111317] p-3 font-mono text-base md:text-xs leading-relaxed text-[#e6e8ec] placeholder:text-[#525866] focus:border-[#7d8590] focus:outline-none resize-y"
             />
           </div>
+        </div>
+      )}
+
+      {/* Server wake-up notice */}
+      {isWaking && (
+        <div
+          role="status"
+          className="border-t border-[#23262c] bg-[#0e1014] px-4 py-2 font-mono text-[11px] leading-relaxed text-[#7d8590]"
+        >
+          <span className="text-[#e6e8ec]">WAKING THE COMPILER SERVER.</span> It sleeps when
+          nobody is using it, so this can take up to a minute.
         </div>
       )}
 
@@ -326,9 +337,21 @@ export function CircuitControls({
       {error && (
         <div
           role="alert"
-          className="border-t border-[#5c2328] bg-[#191012] px-4 py-2 font-mono text-xs text-[#f87171]"
+          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[#5c2328] bg-[#191012] px-4 py-2 font-mono text-xs text-[#f87171]"
         >
-          <span className="break-words">COMPILATION ERROR: {error}</span>
+          <span className="min-w-0 break-words">
+            {onRetry ? "SERVER UNREACHABLE" : "COMPILATION ERROR"}: {error}
+          </span>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              disabled={isCompiling}
+              className="min-h-10 shrink-0 rounded-[2px] border border-[#5c2328] bg-[#0b0c0e] px-3.5 font-mono text-xs text-[#e6e8ec] hover:bg-[#181b20] cursor-pointer disabled:opacity-50"
+            >
+              Try again
+            </button>
+          )}
         </div>
       )}
     </header>

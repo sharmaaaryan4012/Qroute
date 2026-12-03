@@ -69,12 +69,12 @@ export function WarmupScreen({ warmup }: { warmup: BackendWarmup }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#0b0c0e] text-[#e6e8ec] px-4 py-4 sm:px-6 lg:px-8 overflow-x-hidden">
+    <div className="min-h-screen bg-[#0b0c0e] text-[#e6e8ec] px-3 py-3 sm:px-6 sm:py-4 lg:px-8 overflow-x-hidden">
       <div className="mx-auto max-w-7xl border border-[#23262c] bg-[#111317] divide-y divide-[#23262c]">
         <header className="flex h-11 items-center justify-between gap-3 px-4">
           <Link
             href="/"
-            className="flex items-center gap-2.5 min-w-0 whitespace-nowrap group"
+            className="flex self-stretch items-center gap-2.5 min-w-0 whitespace-nowrap group"
           >
             <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[2px] border border-[#23262c] bg-[#0b0c0e] font-mono text-xs font-semibold text-[#e6e8ec] group-hover:border-[#343944] group-hover:bg-[#181b20]">
               Q
@@ -160,7 +160,7 @@ export function WarmupScreen({ warmup }: { warmup: BackendWarmup }) {
                   <button
                     type="button"
                     onClick={retry}
-                    className="inline-flex min-h-[40px] items-center justify-center rounded-[2px] border border-[#343944] bg-[#181b20] px-4 font-mono text-xs text-[#e6e8ec] hover:bg-[#20242b] transition-colors cursor-pointer"
+                    className="inline-flex min-h-11 items-center justify-center rounded-[2px] border border-[#343944] bg-[#181b20] px-4 font-mono text-xs text-[#e6e8ec] hover:bg-[#20242b] transition-colors cursor-pointer"
                   >
                     Try again
                   </button>
