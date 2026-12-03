@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CircuitControls } from "@/components/CircuitControls";
 import { MetricsTable } from "@/components/MetricsTable";
 import { TopologyCard, TopologySkeleton } from "@/components/TopologyGraph";
+import { WarmupScreen } from "@/components/WarmupScreen";
 import {
   TARGET_HARDWARE_IDS,
   compareCircuitAcrossModalities,
@@ -18,6 +19,7 @@ import type {
   HardwareProfile,
   RoutingStrategy,
 } from "@/lib/types";
+import { useBackendWarmup } from "@/lib/useBackendWarmup";
 
 function sumPassTimings(results: CompareEntry[]): number {
   let total = 0;
@@ -36,6 +38,8 @@ const SKELETON_TITLES: Record<string, string> = {
 };
 
 export default function QRouteDashboard() {
+  const warmup = useBackendWarmup();
+  const backendReady = warmup.status === "ready";
   const [benchmarks, setBenchmarks] = useState<BenchmarkInfo[]>([]);
   const [profiles, setProfiles] = useState<HardwareProfile[]>([]);
   const [activePresetId, setActivePresetId] = useState<string | null>("qft_5");
@@ -86,8 +90,9 @@ export default function QRouteDashboard() {
     []
   );
 
-  // Auto-fetch /benchmarks + /hardware and auto-compile qft_5 with lookahead on load
+  // Once /health answers, fetch /benchmarks + /hardware and auto-compile qft_5 with lookahead
   useEffect(() => {
+    if (!backendReady) return;
     let cancelled = false;
 
     async function initDashboard() {
@@ -125,7 +130,7 @@ export default function QRouteDashboard() {
     return () => {
       cancelled = true;
     };
-  }, [runCompilation]);
+  }, [backendReady, runCompilation]);
 
   const handleSelectPreset = async (benchmarkId: string) => {
     setActivePresetId(benchmarkId);
@@ -182,6 +187,10 @@ export default function QRouteDashboard() {
   const resultsById = Object.fromEntries(
     (comparison?.results ?? []).map((entry) => [entry.hardware_id, entry])
   );
+
+  if (!backendReady) {
+    return <WarmupScreen warmup={warmup} />;
+  }
 
   return (
     <div className="min-h-screen bg-[#0b0c0e] text-[#e6e8ec] px-4 py-4 sm:px-6 lg:px-8 overflow-x-hidden">
